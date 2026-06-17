@@ -472,6 +472,165 @@
         font-size: 11px;
         color: #64748b;
       }
+
+      /* 停车场详情面板 */
+      .parking-panel {
+        position: absolute;
+        top: 72px;
+        right: 16px;
+        width: 340px;
+        background: rgba(15, 23, 42, 0.92);
+        backdrop-filter: blur(16px);
+        border-radius: 12px;
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        z-index: 95;
+        overflow: hidden;
+        animation: slideIn 0.3s ease;
+        max-height: calc(100vh - 100px);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .parking-panel-header {
+        padding: 16px 18px;
+        background: linear-gradient(135deg, rgba(34, 197, 94, 0.2) 0%, rgba(59, 130, 246, 0.15) 100%);
+        border-bottom: 1px solid rgba(59, 130, 246, 0.15);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .parking-panel-body {
+        padding: 16px 18px;
+        overflow-y: auto;
+        flex: 1;
+      }
+
+      .parking-panel-body::-webkit-scrollbar {
+        width: 4px;
+      }
+
+      .parking-panel-body::-webkit-scrollbar-thumb {
+        background: rgba(59, 130, 246, 0.3);
+        border-radius: 2px;
+      }
+
+      .parking-stats-row {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .parking-stat {
+        flex: 1;
+        text-align: center;
+        padding: 12px 8px;
+        background: rgba(59, 130, 246, 0.08);
+        border-radius: 8px;
+        border: 1px solid rgba(59, 130, 246, 0.15);
+      }
+
+      .parking-stat-value {
+        font-size: 20px;
+        font-weight: 700;
+        color: #e0e6f0;
+        margin-bottom: 4px;
+      }
+
+      .parking-stat-value.green {
+        color: #22c55e;
+      }
+
+      .parking-stat-value.red {
+        color: #ef4444;
+      }
+
+      .parking-stat-label {
+        font-size: 12px;
+        color: #64748b;
+      }
+
+      .parking-legend {
+        display: flex;
+        gap: 16px;
+        justify-content: center;
+        margin-bottom: 16px;
+        padding: 10px;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 8px;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: #94a3b8;
+      }
+
+      .legend-color {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+      }
+
+      .parking-spots-grid {
+        margin-top: 8px;
+      }
+
+      .parking-spots-title {
+        font-size: 13px;
+        color: #64748b;
+        margin-bottom: 10px;
+        font-weight: 500;
+      }
+
+      .parking-spots-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        max-height: 240px;
+        overflow-y: auto;
+        padding: 8px;
+        background: rgba(0, 0, 0, 0.25);
+        border-radius: 8px;
+      }
+
+      .parking-spots-container::-webkit-scrollbar {
+        width: 4px;
+      }
+
+      .parking-spots-container::-webkit-scrollbar-thumb {
+        background: rgba(59, 130, 246, 0.3);
+        border-radius: 2px;
+      }
+
+      .parking-spot-box {
+        width: 16px;
+        height: 16px;
+        border-radius: 3px;
+        flex-shrink: 0;
+      }
+
+      .spot-available {
+        background: #22c55e;
+        box-shadow: 0 0 4px rgba(34, 197, 94, 0.5);
+      }
+
+      .spot-occupied {
+        background: #ef4444;
+        box-shadow: 0 0 4px rgba(239, 68, 68, 0.5);
+      }
+
+      .spot-reserved {
+        background: #f59e0b;
+        box-shadow: 0 0 4px rgba(245, 158, 11, 0.5);
+      }
+
+      .parking-card.active {
+        border-color: rgba(34, 197, 94, 0.5);
+        box-shadow: 0 0 20px rgba(34, 197, 94, 0.15);
+      }
     </style>
   </head>
   <body>

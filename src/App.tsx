@@ -1,14 +1,17 @@
 import React, { useState, useCallback } from 'react'
 import ParkScene from './components/Scene'
-import { buildings, parkStats, BuildingData } from './data'
+import { buildings, parkStats, BuildingData, ParkingZone, parkingZones, totalParkingStats } from './data'
 
 type ViewMode = 'bird' | 'ground' | 'inside'
 
 export default function App() {
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingData | null>(null)
+  const [selectedParkingZone, setSelectedParkingZone] = useState<ParkingZone | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>('bird')
   const [targetBuilding, setTargetBuilding] = useState<BuildingData | null>(null)
   const [hoveredBuilding, setHoveredBuilding] = useState<string | null>(null)
+  const [hoveredParkingZone, setHoveredParkingZone] = useState<string | null>(null)
+  const [showParkingSpots, setShowParkingSpots] = useState(false)
 
   const handleSelectBuilding = useCallback((building: BuildingData | null) => {
     setSelectedBuilding(building)
@@ -46,6 +49,15 @@ export default function App() {
     }
   }, [selectedBuilding])
 
+  const handleSelectParkingZone = useCallback((zone: ParkingZone | null) => {
+    setSelectedParkingZone(zone)
+    if (zone) {
+      setSelectedBuilding(null)
+      setViewMode('bird')
+      setTargetBuilding(null)
+    }
+  }, [])
+
   return (
     <div className="app-container">
       {/* Header */}
@@ -58,12 +70,18 @@ export default function App() {
         <div className="canvas-container">
           <ParkScene
             buildings={buildings}
+            parkingZones={parkingZones}
             selectedBuilding={selectedBuilding}
+            selectedParkingZone={selectedParkingZone}
             onSelectBuilding={handleSelectBuilding}
+            onSelectParkingZone={handleSelectParkingZone}
             viewMode={viewMode}
             targetBuilding={targetBuilding}
             hoveredBuilding={hoveredBuilding}
+            hoveredParkingZone={hoveredParkingZone}
             setHoveredBuilding={setHoveredBuilding}
+            setHoveredParkingZone={setHoveredParkingZone}
+            showParkingSpots={showParkingSpots}
           />
         </div>
 
@@ -190,6 +208,68 @@ export default function App() {
           </div>
         )}
 
+        {/* Parking zone detail panel */}
+        {selectedParkingZone && (
+          <div className="parking-panel">
+            <div className="parking-panel-header">
+              <span className="info-panel-title">{selectedParkingZone.name}</span>
+              <button className="info-panel-close" onClick={() => handleSelectParkingZone(null)}>
+                &times;
+              </button>
+            </div>
+            <div className="parking-panel-body">
+              <div className="parking-stats-row">
+                <div className="parking-stat">
+                  <div className="parking-stat-value">{selectedParkingZone.totalSpots}</div>
+                  <div className="parking-stat-label">总车位</div>
+                </div>
+                <div className="parking-stat">
+                  <div className="parking-stat-value red">{selectedParkingZone.usedSpots}</div>
+                  <div className="parking-stat-label">已占用</div>
+                </div>
+                <div className="parking-stat">
+                  <div className="parking-stat-value green">
+                    {selectedParkingZone.totalSpots - selectedParkingZone.usedSpots}
+                  </div>
+                  <div className="parking-stat-label">可使用</div>
+                </div>
+              </div>
+
+              <div className="parking-legend">
+                <div className="legend-item">
+                  <div className="legend-color" style={{ background: '#22c55e' }} />
+                  <span>空闲</span>
+                </div>
+                <div className="legend-item">
+                  <div className="legend-color" style={{ background: '#ef4444' }} />
+                  <span>已占用</span>
+                </div>
+                <div className="legend-item">
+                  <div className="legend-color" style={{ background: '#f59e0b' }} />
+                  <span>预留</span>
+                </div>
+              </div>
+
+              <div className="parking-spots-grid">
+                <div className="parking-spots-title">车位分布</div>
+                <div className="parking-spots-container">
+                  {selectedParkingZone.spots.map((spot) => (
+                    <div
+                      key={spot.id}
+                      className={`parking-spot-box spot-${spot.status}`}
+                      title={`车位 ${spot.id} - ${spot.status === 'available' ? '空闲' : spot.status === 'occupied' ? '已占用' : '预留'}`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <button className="back-btn" onClick={() => handleSelectParkingZone(null)}>
+                关闭详情
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Bottom stats panel */}
         <div className="bottom-panel">
           <div className="stat-card">
@@ -201,10 +281,14 @@ export default function App() {
             <div className="stat-value orange">{parkStats.todayEnergy.toLocaleString()}</div>
             <div className="stat-unit">kWh</div>
           </div>
-          <div className="stat-card">
-            <div className="stat-label">停车位使用</div>
-            <div className="stat-value">{parkStats.parkingUsed}</div>
-            <div className="stat-unit">/ {parkStats.parkingTotal}</div>
+          <div
+            className={`stat-card parking-card ${showParkingSpots ? 'active' : ''}`}
+            onClick={() => setShowParkingSpots(!showParkingSpots)}
+            style={{ cursor: 'pointer' }}
+          >
+            <div className="stat-label">停车位使用（点击切换详情）</div>
+            <div className="stat-value">{totalParkingStats.used}</div>
+            <div className="stat-unit">/ {totalParkingStats.total}</div>
           </div>
           <div className="notice-card">
             <div className="notice-title">园区公告</div>

@@ -2,16 +2,22 @@ import React, { useRef, useState, useMemo } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, Html, Text } from '@react-three/drei'
 import * as THREE from 'three'
-import { BuildingData } from '../data'
+import { BuildingData, ParkingZone, ParkingSpot } from '../data'
 
 interface SceneProps {
   buildings: BuildingData[]
+  parkingZones: ParkingZone[]
   selectedBuilding: BuildingData | null
+  selectedParkingZone: ParkingZone | null
   onSelectBuilding: (building: BuildingData | null) => void
+  onSelectParkingZone: (zone: ParkingZone | null) => void
   viewMode: 'bird' | 'ground' | 'inside'
   targetBuilding: BuildingData | null
   hoveredBuilding: string | null
+  hoveredParkingZone: string | null
   setHoveredBuilding: (id: string | null) => void
+  setHoveredParkingZone: (id: string | null) => void
+  showParkingSpots: boolean
 }
 
 // Ground plane with grid
@@ -209,6 +215,164 @@ function WindowLines({ building }: { building: BuildingData }) {
   return <group>{lines}</group>
 }
 
+function getSpotColor(status: ParkingSpot['status']): string {
+  switch (status) {
+    case 'available':
+      return '#22c55e'
+    case 'occupied':
+      return '#ef4444'
+    case 'reserved':
+      return '#f59e0b'
+    default:
+      return '#64748b'
+  }
+}
+
+function ParkingSpotComponent({ spot, showDetail }: { spot: ParkingSpot; showDetail: boolean }) {
+  const color = getSpotColor(spot.status)
+  return (
+    <mesh position={spot.position}>
+      <boxGeometry args={spot.size} />
+      <meshStandardMaterial
+        color={color}
+        emissive={color}
+        emissiveIntensity={showDetail ? 0.3 : 0.1}
+        transparent
+        opacity={0.9}
+      />
+    </mesh>
+  )
+}
+
+function ParkingZoneComponent({
+  zone,
+  isSelected,
+  isHovered,
+  onClick,
+  onHover,
+  onUnhover,
+  showSpots,
+}: {
+  zone: ParkingZone
+  isSelected: boolean
+  isHovered: boolean
+  onClick: () => void
+  onHover: () => void
+  onUnhover: () => void
+  showSpots: boolean
+}) {
+  const meshRef = useRef<THREE.Mesh>(null!)
+  const [glowIntensity, setGlowIntensity] = useState(0)
+
+  useFrame((_, delta) => {
+    if (meshRef.current) {
+      const targetScale = isHovered ? 1.02 : 1
+      meshRef.current.scale.x = THREE.MathUtils.lerp(meshRef.current.scale.x, targetScale, delta * 8)
+      meshRef.current.scale.z = THREE.MathUtils.lerp(meshRef.current.scale.z, targetScale, delta * 8)
+    }
+    const targetGlow = isHovered || isSelected ? 0.5 : 0.2
+    setGlowIntensity(THREE.MathUtils.lerp(glowIntensity, targetGlow, delta * 6))
+  })
+
+  const displayColor = isSelected ? zone.highlightColor : zone.color
+
+  return (
+    <group>
+      <mesh
+        ref={meshRef}
+        position={zone.position}
+        onClick={(e) => {
+          e.stopPropagation()
+          onClick()
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation()
+          onHover()
+          document.body.style.cursor = 'pointer'
+        }}
+        onPointerOut={() => {
+          onUnhover()
+          document.body.style.cursor = 'default'
+        }}
+      >
+        <boxGeometry args={zone.size} />
+        <meshStandardMaterial
+          color={displayColor}
+          emissive={displayColor}
+          emissiveIntensity={glowIntensity}
+          transparent
+          opacity={0.4}
+        />
+      </mesh>
+
+      {(showSpots || isSelected) && (
+        <group>
+          {zone.spots.map((spot) => (
+            <ParkingSpotComponent key={spot.id} spot={spot} showDetail={isSelected} />
+          ))}
+        </group>
+      )}
+
+      <Text
+        position={[zone.position[0], zone.position[1] + zone.size[1] / 2 + 0.5, zone.position[2]]}
+        fontSize={0.5}
+        color="#ffffff"
+        anchorX="center"
+        anchorY="bottom"
+        outlineWidth={0.04}
+        outlineColor="#000000"
+      >
+        {zone.name}
+      </Text>
+
+      <Text
+        position={[zone.position[0], zone.position[1] + zone.size[1] / 2 + 0.1, zone.position[2]]}
+        fontSize={0.35}
+        color="#94a3b8"
+        anchorX="center"
+        anchorY="bottom"
+        outlineWidth={0.03}
+        outlineColor="#000000"
+      >
+        {zone.usedSpots}/{zone.totalSpots}
+      </Text>
+    </group>
+  )
+}
+
+function ParkingLot({
+  zones,
+  selectedZone,
+  onSelectZone,
+  hoveredZone,
+  setHoveredZone,
+  showSpots,
+}: {
+  zones: ParkingZone[]
+  selectedZone: ParkingZone | null
+  onSelectZone: (zone: ParkingZone | null) => void
+  hoveredZone: string | null
+  setHoveredZone: (id: string | null) => void
+  showSpots: boolean
+}) {
+  return (
+    <group>
+      {zones.map((zone) => (
+        <ParkingZoneComponent
+          key={zone.id}
+          zone={zone}
+          isSelected={selectedZone?.id === zone.id}
+          isHovered={hoveredZone === zone.id}
+          onClick={() => onSelectZone(zone)}
+          onHover={() => setHoveredZone(zone.id)}
+          onUnhover={() => setHoveredZone(null)}
+          showSpots={showSpots}
+        />
+      ))}
+    </group>
+  )
+}
+
 // Camera controller that handles view transitions
 function CameraController({
   viewMode,
@@ -246,19 +410,28 @@ function CameraController({
 
 export default function ParkScene({
   buildings,
+  parkingZones,
   selectedBuilding,
+  selectedParkingZone,
   onSelectBuilding,
+  onSelectParkingZone,
   viewMode,
   targetBuilding,
   hoveredBuilding,
+  hoveredParkingZone,
   setHoveredBuilding,
+  setHoveredParkingZone,
+  showParkingSpots,
 }: SceneProps) {
   return (
     <Canvas
       camera={{ position: [35, 40, 35], fov: 50 }}
       shadows
       style={{ background: 'linear-gradient(180deg, #0a0e27 0%, #111827 100%)' }}
-      onPointerMissed={() => onSelectBuilding(null)}
+      onPointerMissed={() => {
+        onSelectBuilding(null)
+        onSelectParkingZone(null)
+      }}
     >
       {/* Lighting */}
       <ambientLight intensity={0.4} />
@@ -292,6 +465,15 @@ export default function ParkScene({
           onUnhover={() => setHoveredBuilding(null)}
         />
       ))}
+
+      <ParkingLot
+        zones={parkingZones}
+        selectedZone={selectedParkingZone}
+        onSelectZone={onSelectParkingZone}
+        hoveredZone={hoveredParkingZone}
+        setHoveredZone={setHoveredParkingZone}
+        showSpots={showParkingSpots}
+      />
 
       <CameraController viewMode={viewMode} targetBuilding={targetBuilding} />
 
