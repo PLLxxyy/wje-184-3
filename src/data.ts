@@ -207,28 +207,45 @@ export const viewConfigs = {
   ground: { position: [30, 8, 30] as [number, number, number], target: [0, 2, 0] as [number, number, number] },
 }
 
+function seededRandom(seed: number): number {
+  const x = Math.sin(seed) * 10000
+  return x - Math.floor(x)
+}
+
 function generateParkingSpots(
   zoneId: string,
   rows: number,
   cols: number,
   zonePosition: [number, number, number],
   zoneSize: [number, number, number],
-  occupancyRate: number,
+  occupiedCount: number,
+  reservedCount: number,
+  seed: number,
 ): ParkingSpot[] {
+  const total = rows * cols
   const spots: ParkingSpot[] = []
   const spotWidth = (zoneSize[0] - 1) / cols
   const spotDepth = (zoneSize[2] - 1) / rows
   const startX = zonePosition[0] - zoneSize[0] / 2 + spotWidth / 2 + 0.5
   const startZ = zonePosition[2] - zoneSize[2] / 2 + spotDepth / 2 + 0.5
 
+  const indices = Array.from({ length: total }, (_, i) => i)
+  for (let i = indices.length - 1; i > 0; i--) {
+    const j = Math.floor(seededRandom(seed + i) * (i + 1))
+    ;[indices[i], indices[j]] = [indices[j], indices[i]]
+  }
+
+  const occupiedSet = new Set(indices.slice(0, occupiedCount))
+  const reservedSet = new Set(indices.slice(occupiedCount, occupiedCount + reservedCount))
+
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
+      const idx = row * cols + col
       const id = `${zoneId}-${row}-${col}`
-      const random = Math.random()
       let status: ParkingSpotStatus = 'available'
-      if (random < occupancyRate) {
+      if (occupiedSet.has(idx)) {
         status = 'occupied'
-      } else if (random < occupancyRate + 0.05) {
+      } else if (reservedSet.has(idx)) {
         status = 'reserved'
       }
       spots.push({
@@ -242,67 +259,85 @@ function generateParkingSpots(
   return spots
 }
 
-export const parkingZones: ParkingZone[] = [
-  {
-    id: 'parking-a',
-    name: 'A区停车场',
-    position: [-22, 0.02, -16],
-    size: [8, 0.05, 10],
-    color: '#3b82f6',
-    highlightColor: '#60a5fa',
-    spots: [],
-    totalSpots: 120,
-    usedSpots: 98,
-  },
-  {
-    id: 'parking-b',
-    name: 'B区停车场',
-    position: [20, 0.02, -16],
-    size: [10, 0.05, 8],
-    color: '#8b5cf6',
-    highlightColor: '#a78bfa',
-    spots: [],
-    totalSpots: 150,
-    usedSpots: 112,
-  },
-  {
-    id: 'parking-c',
-    name: 'C区停车场',
-    position: [0, 0.02, 20],
-    size: [12, 0.05, 6],
-    color: '#10b981',
-    highlightColor: '#34d399',
-    spots: [],
-    totalSpots: 180,
-    usedSpots: 132,
-  },
-  {
-    id: 'parking-d',
-    name: 'D区停车场',
-    position: [-20, 0.02, 16],
-    size: [6, 0.05, 8],
-    color: '#f59e0b',
-    highlightColor: '#fbbf24',
-    spots: [],
-    totalSpots: 50,
-    usedSpots: 35,
-  },
-]
+function calcRowsCols(size: [number, number, number]): { rows: number; cols: number } {
+  const cols = Math.floor(size[0] / 1.2)
+  const rows = Math.floor(size[2] / 1.5)
+  return { rows, cols }
+}
 
-parkingZones.forEach((zone) => {
-  const cols = Math.floor(zone.size[0] / 1.2)
-  const rows = Math.floor(zone.size[2] / 1.5)
-  zone.totalSpots = rows * cols
-  zone.spots = generateParkingSpots(
-    zone.id,
-    rows,
-    cols,
-    zone.position,
-    zone.size,
-    zone.usedSpots / zone.totalSpots,
-  )
-  zone.usedSpots = zone.spots.filter((s) => s.status === 'occupied').length
-})
+export const parkingZones: ParkingZone[] = (() => {
+  const zonesData = [
+    {
+      id: 'parking-a',
+      name: 'A区停车场',
+      position: [-22, 0.02, -16] as [number, number, number],
+      size: [8, 0.05, 10] as [number, number, number],
+      color: '#3b82f6',
+      highlightColor: '#60a5fa',
+      occupancyRate: 0.75,
+      seed: 100,
+    },
+    {
+      id: 'parking-b',
+      name: 'B区停车场',
+      position: [20, 0.02, -16] as [number, number, number],
+      size: [10, 0.05, 8] as [number, number, number],
+      color: '#8b5cf6',
+      highlightColor: '#a78bfa',
+      occupancyRate: 0.7,
+      seed: 200,
+    },
+    {
+      id: 'parking-c',
+      name: 'C区停车场',
+      position: [0, 0.02, 20] as [number, number, number],
+      size: [12, 0.05, 6] as [number, number, number],
+      color: '#10b981',
+      highlightColor: '#34d399',
+      occupancyRate: 0.8,
+      seed: 300,
+    },
+    {
+      id: 'parking-d',
+      name: 'D区停车场',
+      position: [-20, 0.02, 16] as [number, number, number],
+      size: [6, 0.05, 8] as [number, number, number],
+      color: '#f59e0b',
+      highlightColor: '#fbbf24',
+      occupancyRate: 0.65,
+      seed: 400,
+    },
+  ]
+
+  return zonesData.map((z) => {
+    const { rows, cols } = calcRowsCols(z.size)
+    const totalSpots = rows * cols
+    const occupiedCount = Math.floor(totalSpots * z.occupancyRate)
+    const reservedCount = Math.max(0, Math.floor(totalSpots * 0.05))
+    const spots = generateParkingSpots(
+      z.id,
+      rows,
+      cols,
+      z.position,
+      z.size,
+      occupiedCount,
+      reservedCount,
+      z.seed,
+    )
+    const usedSpots = spots.filter((s) => s.status === 'occupied' || s.status === 'reserved').length
+    return {
+      id: z.id,
+      name: z.name,
+      position: z.position,
+      size: z.size,
+      color: z.color,
+      highlightColor: z.highlightColor,
+      spots,
+      totalSpots,
+      usedSpots,
+    }
+  })
+})()
 
 export const totalParkingStats = {
   total: parkingZones.reduce((sum, z) => sum + z.totalSpots, 0),

@@ -224,14 +224,22 @@ export default function App() {
                   <div className="parking-stat-label">总车位</div>
                 </div>
                 <div className="parking-stat">
-                  <div className="parking-stat-value red">{selectedParkingZone.usedSpots}</div>
+                  <div className="parking-stat-value green">
+                    {selectedParkingZone.spots.filter((s) => s.status === 'available').length}
+                  </div>
+                  <div className="parking-stat-label">空闲</div>
+                </div>
+                <div className="parking-stat">
+                  <div className="parking-stat-value red">
+                    {selectedParkingZone.spots.filter((s) => s.status === 'occupied').length}
+                  </div>
                   <div className="parking-stat-label">已占用</div>
                 </div>
                 <div className="parking-stat">
-                  <div className="parking-stat-value green">
-                    {selectedParkingZone.totalSpots - selectedParkingZone.usedSpots}
+                  <div className="parking-stat-value" style={{ color: '#f59e0b' }}>
+                    {selectedParkingZone.spots.filter((s) => s.status === 'reserved').length}
                   </div>
-                  <div className="parking-stat-label">可使用</div>
+                  <div className="parking-stat-label">预留</div>
                 </div>
               </div>
 
